@@ -13,9 +13,9 @@ resource "aws_security_group" "alb" {
 
   egress {
     description = "Salida hacia las tasks"
-    from_port   = 0 # or var.container_port
-    to_port     = 0 # or var.container_port to be more restrictive
-    protocol    = "-1" # tcp
+    from_port   = 0             # or var.container_port
+    to_port     = 0             # or var.container_port to be more restrictive
+    protocol    = "-1"          # tcp
     cidr_blocks = ["0.0.0.0/0"] #["10.0.1.0/24", "10.0.2.0/24"]
   }
 

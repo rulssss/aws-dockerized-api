@@ -132,8 +132,7 @@ module "ecs" {
   aws_cloudwatch_log_group_name  = module.cloudwatch.aws_cloudwatch_log_group_name
   private_subnet_ids             = module.subnets.private_subnet_ids
   aws_security_group_id_ecs_task = module.security_group.aws_security_group_id_ecs_task
-  aws_lb_listener_http           = module.alb.aws_lb_listener_http
-  aws_route_private_internet     = module.routing.aws_route_private_internet
   aws_lb_target_group_lb         = module.alb.aws_lb_target_group_lb
-
+  depends_on = [module.alb, module.routing] # it needs to be created before ecs
+  
 } 

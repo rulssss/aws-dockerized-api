@@ -75,9 +75,4 @@ resource "aws_ecs_service" "api" {
     rollback = true #get back to the last stable version
   }
 
-  # El TG tiene que estar atado al ALB y el NAT listo antes de levantar tasks
-  depends_on = [
-    var.aws_lb_listener_http,
-    var.aws_route_private_internet,
-  ]
 }

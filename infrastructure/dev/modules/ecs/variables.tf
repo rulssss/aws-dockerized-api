@@ -52,15 +52,6 @@ variable "aws_security_group_id_ecs_task" {
   type = string
 }
 
-variable "aws_lb_listener_http" {
-  type = string
-
-}
-
-variable "aws_route_private_internet" {
-  type = string
-}
-
 variable "iam_task_role_arn" {
   type = string
 
