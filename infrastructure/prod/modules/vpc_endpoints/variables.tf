@@ -11,7 +11,7 @@ variable "project" {
 }
 
 variable "private_route_table_id" {
-  type = string
+  type = list(string)
 }
 variable "environment" {
   type = string
