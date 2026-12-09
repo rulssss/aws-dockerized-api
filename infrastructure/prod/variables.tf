@@ -114,5 +114,5 @@ variable "desired_count" {
 
 variable "nat_gateway_per_az" {
   type    = bool
-  default = false
+  default = true
 }
