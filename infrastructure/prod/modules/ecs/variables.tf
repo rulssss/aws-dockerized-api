@@ -64,3 +64,10 @@ variable "iam_role_execution_arn" {
 variable "aws_lb_target_group_lb" {
   type = string
 }
+
+variable "environment" {
+  type = string
+}
+variable "dynamodb_table_name" {
+  type = string
+}

@@ -125,8 +125,10 @@ module "ecs" {
   container_port   = var.container_port
   region           = var.region
   desired_count    = var.desired_count
+  environment = var.environment
 
-  #outputs 
+  #outputs  
+  dynamodb_table_name = module.dynamo_db.table_name
   iam_role_execution_arn         = module.iam.iam_role_execution_arn
   iam_task_role_arn              = module.iam.iam_task_role_arn
   aws_ecr_repository_url         = module.ecr.aws_ecr_repository_url

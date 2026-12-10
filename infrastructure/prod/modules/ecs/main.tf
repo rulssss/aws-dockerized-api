@@ -1,5 +1,5 @@
 resource "aws_ecs_cluster" "main" {
-  name = "${var.project}-cluster"
+  name = "${var.project}-cluster-${var.environment}"
 
   setting {
     name  = "containerInsights"
@@ -8,7 +8,7 @@ resource "aws_ecs_cluster" "main" {
 }
 
 resource "aws_ecs_task_definition" "api" {
-  family                   = "${var.project}-${var.app_name}"
+  family                   = "${var.project}-${var.app_name}-${var.environment}"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.task_cpu
@@ -35,6 +35,7 @@ resource "aws_ecs_task_definition" "api" {
       environment = [
         { name = "PORT", value = tostring(var.container_port) },
         { name = "AWS_REGION", value = var.region },
+        { name = "TABLE_NAME", value = var.dynamodb_table_name },
       ]
 
       logConfiguration = {
@@ -73,6 +74,12 @@ resource "aws_ecs_service" "api" {
   deployment_circuit_breaker {
     enable   = true # abort the task if it fails.
     rollback = true #get back to the last stable version
+  }
+
+  # The CD pipeline updates the image (new task definition revision).
+  # Terraform ignores that change so an apply never reverts a deployment.
+  lifecycle {
+    ignore_changes = [task_definition]
   }
 
 }

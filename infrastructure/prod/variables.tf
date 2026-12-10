@@ -10,7 +10,7 @@ variable "project" {
 
 #environment
 variable "environment" {
-  default = "dev"
+  default = "prod"
 }
 
 #vpc_cdir
