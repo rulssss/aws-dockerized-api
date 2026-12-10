@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # App: install, test and build the Docker image
+  # ---------------------------------------------------------------------------
+  app:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./app
+        run: npm ci
+
+      # Runs the tests if package.json has a "test" script; if it fails, the PR fails
+      - name: Run tests
+        working-directory: ./app
+        run: npm test --if-present
+
+      - name: Build Docker image
+        run: docker build -t dockerized-api:${{ github.sha }} .
+
+  # ---------------------------------------------------------------------------
+  # Infrastructure: format and validate Terraform (dev and prod)
+  # ---------------------------------------------------------------------------
+  terraform:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        environment: [dev, prod]
+
+    defaults:
+      run:
+        working-directory: infrastructure/${{ matrix.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      # -backend=false: validates the code without connecting to S3 (no AWS credentials needed)
+      - name: Init
+        run: terraform init -backend=false
+
+      - name: Validate
+        run: terraform validate

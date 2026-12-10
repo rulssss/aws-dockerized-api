@@ -1,0 +1,109 @@
+name: CD
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "app/**"
+      - "Dockerfile"
+      - ".github/workflows/cd.yml"
+
+env:
+  AWS_REGION: sa-east-1
+  ECR_REPOSITORY: dockerized-api # shared ECR repo (same image for dev and prod)
+  CONTAINER_NAME: dockerized-api # must match var.app_name in Terraform
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Build once, push to ECR, deploy to DEV
+  # ---------------------------------------------------------------------------
+  deploy-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        id: image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      # Task definition created by Terraform: keeps roles, env vars (TABLE_NAME), logs, etc.
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition rulss-dev-dockerized-api \
+            --query taskDefinition > task-definition.json
+
+      - name: Set new image in task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.image.outputs.image }}
+
+      - name: Deploy to DEV
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: rulss-dev-cluster
+          service: rulss-dev-dockerized-api
+          wait-for-service-stability: true # fails the job if the new tasks are unhealthy
+
+  # ---------------------------------------------------------------------------
+  # Same image to PROD, after manual approval
+  # ---------------------------------------------------------------------------
+  deploy-prod:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: production # manual approval (configured in GitHub > Settings > Environments)
+
+    steps:
+      - name: AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition rulss-prod-dockerized-api \
+            --query taskDefinition > task-definition.json
+
+      - name: Set new image in task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ needs.deploy-dev.outputs.image }}
+
+      - name: Deploy to PROD
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: rulss-prod-cluster
+          service: rulss-prod-dockerized-api
+          wait-for-service-stability: true
