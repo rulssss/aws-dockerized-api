@@ -68,12 +68,15 @@ module "security_group" {
 
 module "iam" {
   #defaults
-  source      = "./modules/iam"
-  project     = var.project
-  environment = var.environment
+  source       = "./modules/iam"
+  project      = var.project
+  environment  = var.environment
+  ci_user_name = var.ci_user_name
 
   #outputs 
   dynamodb_table_arn = module.dynamo_db.table_arn
+  ecr_repository_arn = module.ecr.ecr_repository_arn
+  ecs_service_arn    = module.ecs.ecs_service_name
 }
 
 module "ecr" {
@@ -125,10 +128,10 @@ module "ecs" {
   container_port   = var.container_port
   region           = var.region
   desired_count    = var.desired_count
-  environment = var.environment
+  environment      = var.environment
 
   #outputs  
-  dynamodb_table_name = module.dynamo_db.table_name
+  dynamodb_table_name            = module.dynamo_db.table_name
   iam_role_execution_arn         = module.iam.iam_role_execution_arn
   iam_task_role_arn              = module.iam.iam_task_role_arn
   aws_ecr_repository_url         = module.ecr.aws_ecr_repository_url
@@ -138,4 +141,20 @@ module "ecs" {
   aws_lb_target_group_lb         = module.alb.aws_lb_target_group_lb
   depends_on                     = [module.alb, module.routing] # it needs to be created before ecs
 
-} 
+}
+
+module "monitoring" {
+  #defaults
+  source      = "./modules/monitoring"
+  environment = var.environment
+  region      = var.region
+  alert_email = var.alert_email
+  project     = var.project
+
+  #outputs 
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  target_group_arn_suffix = module.alb.target_group_arn_suffix
+  ecs_cluster_name        = module.ecs.ecs_cluster_name
+  ecs_service_name        = module.ecs.ecs_service_name
+
+}

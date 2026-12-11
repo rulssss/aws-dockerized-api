@@ -35,7 +35,7 @@ resource "aws_route" "public_internet" {
 # Private route table
 
 resource "aws_route_table" "private" {
-  count  = length(var.private_subnet_ids)# as many tables as private subnets
+  count  = length(var.private_subnet_ids) # as many tables as private subnets
   vpc_id = var.vpc_id
 
   tags = {
@@ -49,10 +49,10 @@ resource "aws_route_table" "private" {
 
 
 resource "aws_route" "private_internet" {
-  count                  = length(var.private_subnet_ids)# one route per private table
-  route_table_id         = aws_route_table.private[count.index].id# table this route is added to 
-  destination_cidr_block = "0.0.0.0/0"# any destination
-  nat_gateway_id         = aws_nat_gateway.main[var.nat_gateway_per_az ? count.index : 0].id# its own NAT (prod) or the single NAT (dev)
+  count                  = length(var.private_subnet_ids)                                    # one route per private table
+  route_table_id         = aws_route_table.private[count.index].id                           # table this route is added to 
+  destination_cidr_block = "0.0.0.0/0"                                                       # any destination
+  nat_gateway_id         = aws_nat_gateway.main[var.nat_gateway_per_az ? count.index : 0].id # its own NAT (prod) or the single NAT (dev)
 }
 
 # Association public
@@ -83,7 +83,7 @@ resource "aws_route_table_association" "public_2" {
 # through its allocation_id, rather than with a subnet directly.
 resource "aws_eip" "nat" {
   domain = "vpc"
-  count         = var.nat_gateway_per_az ? 2 : 1 # change 3 to length(var.public_subnet_ids) lenght of public subnets
+  count  = var.nat_gateway_per_az ? 2 : 1 # change 3 to length(var.public_subnet_ids) lenght of public subnets
 
   tags = {
     Name        = "${var.project}-eip-nat"

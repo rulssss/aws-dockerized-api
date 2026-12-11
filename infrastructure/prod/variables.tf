@@ -116,3 +116,11 @@ variable "nat_gateway_per_az" {
   type    = bool
   default = true
 }
+
+variable "alert_email" {
+  default = "marianopicco83@gmail.com"
+}
+variable "ci_user_name" {
+  description = "iam role to deploy girhub actions"
+  default     = "github-actions-deployer"
+}

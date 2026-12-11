@@ -112,3 +112,11 @@ variable "desired_count" {
   default     = 1
 }
 
+variable "alert_email" {
+  default = "marianopicco83@gmail.com"
+}
+
+variable "ci_user_name" {
+  description = "iam role to deploy girhub actions"
+  default     = "github-actions-deployer"
+}

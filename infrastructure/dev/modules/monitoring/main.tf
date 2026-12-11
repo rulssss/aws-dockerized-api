@@ -1,0 +1,182 @@
+###############################################################################
+# SNS: alarm notifications by email
+###############################################################################
+
+# Topic where all the alarms publish
+resource "aws_sns_topic" "alerts" {
+  name = "${var.project}-alerts-${var.environment}"
+}
+
+# Email subscription. AWS sends a confirmation email: until you click the link,
+# no notification is delivered (Terraform cannot confirm it for you).
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
+}
+
+###############################################################################
+# ALARMS
+###############################################################################
+
+# 1. Application errors: the app answered with 5XX (500, 502, 503...)
+resource "aws_cloudwatch_metric_alarm" "target_5xx" {
+  alarm_name          = "${var.project}-5xx-errors-${var.environment}"
+  alarm_description   = "The app returned 5XX errors"
+  namespace           = "AWS/ApplicationELB"
+  metric_name         = "HTTPCode_Target_5XX_Count"
+  statistic           = "Sum"
+  period              = 60 # 1 minute
+  evaluation_periods  = 2  # looks at the last 2 minutes
+  datapoints_to_alarm = 2  # both minutes must be bad
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching" # no requests = no errors = OK
+
+  dimensions = {
+    LoadBalancer = var.alb_arn_suffix
+    TargetGroup  = var.target_group_arn_suffix
+  }
+
+  alarm_actions = [aws_sns_topic.alerts.arn] # notify when it goes to ALARM
+  ok_actions    = [aws_sns_topic.alerts.arn] # notify when it recovers
+}
+
+# 2. High CPU in the ECS service
+resource "aws_cloudwatch_metric_alarm" "ecs_cpu" {
+  alarm_name          = "${var.project}-ecs-cpu-high-${var.environment}"
+  alarm_description   = "ECS service CPU above 80%"
+  namespace           = "AWS/ECS"
+  metric_name         = "CPUUtilization"
+  statistic           = "Average"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 5
+  threshold           = 80
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "missing"
+
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+  ok_actions    = [aws_sns_topic.alerts.arn]
+}
+
+# 3. High memory in the ECS service
+resource "aws_cloudwatch_metric_alarm" "ecs_memory" {
+  alarm_name          = "${var.project}-ecs-memory-high-${var.environment}"
+  alarm_description   = "ECS service memory above 80%"
+  namespace           = "AWS/ECS"
+  metric_name         = "MemoryUtilization"
+  statistic           = "Average"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 5
+  threshold           = 80
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "missing"
+
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+  ok_actions    = [aws_sns_topic.alerts.arn]
+}
+
+###############################################################################
+# DASHBOARD
+###############################################################################
+
+resource "aws_cloudwatch_dashboard" "main" {
+  dashboard_name = "${var.project}-dashboard-${var.environment}"
+
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "Latency (seconds)"
+          region = var.region
+          stat   = "Average"
+          period = 60
+          metrics = [
+            ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", var.alb_arn_suffix]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          title  = "5XX errors"
+          region = var.region
+          stat   = "Sum"
+          period = 60
+          metrics = [
+            ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", var.alb_arn_suffix, "TargetGroup", var.target_group_arn_suffix]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 8
+        height = 6
+        properties = {
+          title  = "Requests"
+          region = var.region
+          stat   = "Sum"
+          period = 60
+          metrics = [
+            ["AWS/ApplicationELB", "RequestCount", "LoadBalancer", var.alb_arn_suffix]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 8
+        y      = 6
+        width  = 8
+        height = 6
+        properties = {
+          title  = "ECS CPU (%)"
+          region = var.region
+          stat   = "Average"
+          period = 60
+          metrics = [
+            ["AWS/ECS", "CPUUtilization", "ClusterName", var.ecs_cluster_name, "ServiceName", var.ecs_service_name]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 16
+        y      = 6
+        width  = 8
+        height = 6
+        properties = {
+          title  = "ECS memory (%)"
+          region = var.region
+          stat   = "Average"
+          period = 60
+          metrics = [
+            ["AWS/ECS", "MemoryUtilization", "ClusterName", var.ecs_cluster_name, "ServiceName", var.ecs_service_name]
+          ]
+        }
+      }
+    ]
+  })
+}

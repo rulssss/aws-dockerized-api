@@ -43,3 +43,57 @@ resource "aws_iam_role_policy" "task_dynamodb" {
   role   = aws_iam_role.task.id
   policy = data.aws_iam_policy_document.dynamodb_access.json
 }
+
+# iam to users
+
+# Existing IAM user used by GitHub Actions (created manually, keys stored in GitHub secrets)
+data "aws_iam_user" "github_actions" {
+  user_name = var.ci_user_name
+}
+
+# Permissions for the CD pipeline on THIS environment's resources
+data "aws_iam_policy_document" "ci_deploy" {
+  # Login to ECR (cannot be restricted to a repository)
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  # Push and pull images in this environment's repository
+  statement {
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage",
+      "ecr:BatchGetImage",
+      "ecr:GetDownloadUrlForLayer",
+    ]
+    resources = [var.ecr_repository_arn]
+  }
+
+  # Read and register task definitions (these actions do not support resource restrictions)
+  statement {
+    actions   = ["ecs:DescribeTaskDefinition", "ecs:RegisterTaskDefinition"]
+    resources = ["*"]
+  }
+
+  # Update only this environment's service
+  statement {
+    actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
+    resources = [var.ecs_service_arn]
+  }
+
+  # Allow ECS to use this environment's roles in the new task definition
+  statement {
+    actions   = ["iam:PassRole"]
+    resources = [aws_iam_role.execution.arn, aws_iam_role.task.arn]
+  }
+}
+
+resource "aws_iam_user_policy" "ci_deploy" {
+  name   = "${var.project}-ci-deploy-${var.environment}"
+  user   = data.aws_iam_user.github_actions.user_name
+  policy = data.aws_iam_policy_document.ci_deploy.json
+}
