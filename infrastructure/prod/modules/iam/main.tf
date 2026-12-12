@@ -44,13 +44,6 @@ resource "aws_iam_role_policy" "task_dynamodb" {
   policy = data.aws_iam_policy_document.dynamodb_access.json
 }
 
-# iam to users
-
-# Existing IAM user used by GitHub Actions (created manually, keys stored in GitHub secrets)
-data "aws_iam_user" "github_actions" {
-  user_name = var.ci_user_name
-}
-
 # Permissions for the CD pipeline on THIS environment's resources
 data "aws_iam_policy_document" "ci_deploy" {
   # Login to ECR (cannot be restricted to a repository)
@@ -94,6 +87,6 @@ data "aws_iam_policy_document" "ci_deploy" {
 
 resource "aws_iam_user_policy" "ci_deploy" {
   name   = "${var.project}-ci-deploy-${var.environment}"
-  user   = data.aws_iam_user.github_actions.user_name
+  user   = var.ci_user_name
   policy = data.aws_iam_policy_document.ci_deploy.json
 }

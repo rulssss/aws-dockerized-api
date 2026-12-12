@@ -29,7 +29,7 @@ variable "aws_ecr_repository_url" {
 
 }
 variable "container_port" {
-  type = string
+  type = number
 }
 
 variable "region" {

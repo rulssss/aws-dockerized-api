@@ -76,7 +76,7 @@ module "iam" {
   #outputs 
   dynamodb_table_arn = module.dynamo_db.table_arn
   ecr_repository_arn = module.ecr.ecr_repository_arn
-  ecs_service_arn    = module.ecs.ecs_service_name
+  ecs_service_arn    = module.ecs.ecs_service_arn
 }
 
 module "ecr" {
