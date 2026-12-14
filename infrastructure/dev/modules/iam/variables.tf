@@ -17,6 +17,6 @@ variable "ecr_repository_arn" {
   type = string
 }
 
-variable "ecs_service_arn" {
+variable "ecs_service_id" {
   type = string
 }

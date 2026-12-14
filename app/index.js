@@ -5,7 +5,7 @@ const docClient = require("./db");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const TABLE_NAME = "tasks";
+const TABLE_NAME = process.env.TABLE_NAME || "tasks";
 
 app.use(express.json());
 

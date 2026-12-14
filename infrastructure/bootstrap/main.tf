@@ -12,7 +12,7 @@ resource "aws_s3_bucket" "tf_state" {
   }
 
   lifecycle {
-    prevent_destroy = false
+    prevent_destroy = false # this should be in true like a security method but not now in the practice 
   }
 }
 

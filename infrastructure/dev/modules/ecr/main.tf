@@ -1,7 +1,7 @@
 resource "aws_ecr_repository" "api" {
   name                 = "${var.project}-${var.app_name}-${var.environment}"
-  image_tag_mutability = "MUTABLE" # with MUTABLE you can upload v1 and another tag v1 and the secondone is going to set deleting the afterone, INMUTABLE you need to upload v1 v2 etc.. tags are not replaceable.
-  force_delete         = true      # true is for practicing, in false you can't delete any container with tf destroy.
+  image_tag_mutability = "IMMUTABLE" # Prevents an existing tag from being overwritten.
+  force_delete         = true      # Allows Terraform to delete the ECR repository even when it contains images.
 
   image_scanning_configuration {
     scan_on_push = true # free scanning for img looking for vulnerabilities.
