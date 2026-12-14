@@ -4,7 +4,7 @@ resource "aws_vpc" "main" {
   enable_dns_hostnames = true # necesario para VPC endpoints con private DNS
 
   tags = {
-    Name        = "${var.project}-vpc"
+    Name        = "${var.project}-vpc-${var.environment}"
     Project     = "${var.project}"
     Environment = var.environment
   }

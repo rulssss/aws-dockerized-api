@@ -26,7 +26,7 @@ docker build --platform linux/amd64 -t dockerized-api:v1 .
 ## 3. Tag the Image for ECR
 
 ```bash
-ECR_URI="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/rulss-dockerized-api-dev"
+ECR_URI="$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/rulss-dockerized-api-dev/prod" # change it depending the env
 
 docker tag dockerized-api:v1 "$ECR_URI:v1"
 ```

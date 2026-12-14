@@ -69,15 +69,11 @@ resource "aws_route_table_association" "public_2" {
 
 # Association private
 
-# resource "aws_route_table_association" "private_1" {
-#   subnet_id      = var.private_subnet_ids[0]
-#   route_table_id = aws_route_table.private.id
-# }
-
-# resource "aws_route_table_association" "private_2" {
-#   subnet_id      = var.private_subnet_ids[1]
-#   route_table_id = aws_route_table.private.id
-# }
+resource "aws_route_table_association" "private" {
+  count          = length(var.private_subnet_ids)
+  subnet_id      = var.private_subnet_ids[count.index]
+  route_table_id = aws_route_table.private[count.index].id
+}
 
 # Allocate a VPC Elastic IP; it is associated with the NAT gateway below
 # through its allocation_id, rather than with a subnet directly.
