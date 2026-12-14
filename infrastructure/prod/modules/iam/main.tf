@@ -75,7 +75,7 @@ data "aws_iam_policy_document" "ci_deploy" {
   # Update only this environment's service
   statement {
     actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
-    resources = [var.ecs_service_arn]
+    resources = [var.ecs_service_id]
   }
 
   # Allow ECS to use this environment's roles in the new task definition
