@@ -15,12 +15,12 @@ env:
   # Names created by Terraform: ${project}-<resource>-${environment}
   DEV_ECR_REPOSITORY: rulss-dockerized-api-dev
   DEV_CLUSTER: rulss-cluster-dev
-  DEV_SERVICE: rulss-dockerized-api-dev
+  DEV_SERVICE: rulss-dockerized-api
   DEV_TASK_FAMILY: rulss-dockerized-api-dev
 
   PROD_ECR_REPOSITORY: rulss-dockerized-api-prod
   PROD_CLUSTER: rulss-cluster-prod
-  PROD_SERVICE: rulss-dockerized-api-prod
+  PROD_SERVICE: rulss-dockerized-api
   PROD_TASK_FAMILY: rulss-dockerized-api-prod
 
 jobs:
